@@ -1,0 +1,14 @@
+# Cloudflare Workers (Static Assets) — snsn-wiki 実機検証用
+name = "snsn-wiki"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "./dist"
+not_found_handling = "404-page"
+
+# ビルド設定は Workers Builds / ダッシュボード側で指定する:
+#   build command: npm run build
+#   deploy command: npx wrangler deploy
+#   ビルド環境変数: NODE_VERSION=22
+#                     SITE_URL=https://snsn-wiki.sanasunozzz.workers.dev
+# BASE_PATH はルート配信のため不要 (既定 "/")。
