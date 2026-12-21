@@ -1,0 +1,102 @@
+# Sveltia CMS 設定 (sanasuno.github.io 実機検証用)
+# 認証: 当面は PAT (Sign In with Token) のみ有効。OAuth (sveltia-cms-auth)
+# を立てる場合は auth_methods を [oauth, token] にし、base_url を有効化する。
+# トークン等の秘密情報はここに書かない。
+backend:
+  name: github
+  repo: sanasuno/sanasuno.github.io
+  branch: main
+  auth_methods: [token]
+  # OAuth 有効化時: 上を [oauth, token] に変え、下の base_url を有効化する
+  # base_url: https://sveltia-cms-auth.sanasunozzz.workers.dev
+
+# 下書き → レビュー → 公開 の編集ワークフロー (PR 経由)
+publish_mode: editorial_workflow
+
+site_url: https://sanasuno.github.io
+
+# アップロード画像の保存先 (リポジトリ内) と公開URL。
+# public/images が無くても初回アップロード時に作成される。
+# サブパス配信 (GitHub Pages プロジェクトページ等) では public_folder に
+# ベースパスを含めること (例: /<repo>/images)。
+media_folder: /public/images
+public_folder: /images
+
+# 空欄の任意フィールドを front matter に書き出さない。
+# 既定では空文字列等が書き出され、content.config.ts の Zod スキーマ
+# (optional は欠落のみ許容、date の空文字列は日付として不正) で
+# ビルドが落ちるため必須。
+output:
+  omit_empty_optional_fields: true
+
+collections:
+  - name: wiki-ja
+    label: Wiki (ja)
+    label_singular: Wiki ページ
+    folder: src/content/wiki/ja
+    create: true
+    extension: md
+    format: frontmatter
+    # 既存ページの大半はサブフォルダ内にあるため nested が必須。
+    # subfolders: false = 各ファイルが自分の名前を持ち、フォルダは単なるフォルダ
+    # (Docusaurus / MkDocs 向け公式ガイドと同じ形)。meta.path は
+    # 作成先フォルダの選択・移動用のピッカーを追加する。
+    nested:
+      subfolders: false
+    meta: { path: {} }
+    fields:
+      - { name: title, label: タイトル, widget: string }
+      - { name: description, label: 説明, widget: text, required: false }
+      - { name: order, label: 並び順, widget: number, default: 99999999, value_type: int }
+      - { name: aliases, label: 別名, widget: list, default: [] }
+      - { name: tags, label: タグ, widget: list, default: [] }
+      - { name: date, label: 作成日, widget: datetime, type: date, required: false }
+      - { name: updated, label: 更新日, widget: datetime, type: date, required: false }
+      - { name: draft, label: 下書き, widget: boolean, default: false }
+      - { name: showSubpanel, label: サブパネル表示, widget: boolean, default: true }
+      - { name: isSubpage, label: サブページ, widget: boolean, default: false }
+      # 不変ページID。UUID欄は readonly が既定で、新規作成時に自動生成され、
+      # 複製時には新しいUUIDが発行される。手で書き換えないこと
+      # (コメント対応付けが外れる。docs/comments.md 参照)。
+      - { name: stableId, label: ページID（変更不可・コメント対応付け用）, widget: uuid, required: false }
+      # 本文は通常Markdown (.md) だが、ウィキリンク等の独自記法を壊さないため生テキスト編集に固定する。
+      # リッチテキスト/マークダウンウィジェットに変えると記法が書き換わる恐れがある。
+      - { name: body, label: 本文, widget: text }
+
+  # トークページ（編集議論）。記事とは別コレクションで、対応付けは
+  # articleStableId（対象記事の stableId を貼る）で行う。他ロケール分は
+  # folder を src/content/talk/<locale> に変えて複製する。docs/talk.md 参照。
+  - name: talk-ja
+    label: 編集議論 (ja)
+    label_singular: 編集議論ページ
+    folder: src/content/talk/ja
+    create: true
+    extension: md
+    format: frontmatter
+    nested:
+      subfolders: false
+    meta: { path: {} }
+    fields:
+      # 貼り間違い（存在しないID・重複）は check:content が落とす
+      - name: articleStableId
+        label: 対象記事のページID（stableId）
+        widget: string
+        pattern: ['^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', 'UUID形式で入力してください']
+      - { name: draft, label: 下書き, widget: boolean, default: false }
+      - name: topics
+        label: 話題
+        widget: list
+        default: []
+        fields:
+          - { name: title, label: 話題の見出し, widget: string }
+          - { name: resolved, label: 解決済み, widget: boolean, default: false }
+          - name: posts
+            label: 投稿
+            widget: list
+            default: []
+            fields:
+              - { name: author, label: 投稿者, widget: string }
+              - { name: date, label: 日付, widget: datetime, type: date }
+              # 本文は通常Markdown。ウィキリンク等の独自記法を壊さないため生テキスト編集
+              - { name: body, label: 本文, widget: text }
+      - { name: body, label: 前書き, widget: text, required: false }
