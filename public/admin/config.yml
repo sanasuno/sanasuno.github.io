@@ -1,14 +1,13 @@
 # Sveltia CMS 設定 (sanasuno.github.io 実機検証用)
-# 認証: 当面は PAT (Sign In with Token) のみ有効。OAuth (sveltia-cms-auth)
-# を立てる場合は auth_methods を [oauth, token] にし、base_url を有効化する。
+# 認証: Sveltia CMS Additions (Cloudflare Worker) 経由。
+# Worker URL が実際の値と違う場合は base_url を書き換えること。
 # トークン等の秘密情報はここに書かない。
 backend:
   name: github
   repo: sanasuno/sanasuno.github.io
   branch: main
-  auth_methods: [token]
-  # OAuth 有効化時: 上を [oauth, token] に変え、下の base_url を有効化する
-  # base_url: https://sveltia-cms-auth.sanasunozzz.workers.dev
+  auth_type: additions
+  base_url: https://sveltia-cms-additions.sanasunozzz.workers.dev
 
 # 下書き → レビュー → 公開 の編集ワークフロー (PR 経由)
 publish_mode: editorial_workflow
