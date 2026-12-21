@@ -26,5 +26,12 @@ export const siteConfig = {
     //
     // custom の例（src/components/comments/CustomComments.astro に各自の埋め込みを書く）:
     // comments: { provider: 'custom' },
-    comments: { provider: 'none' } as CommentsConfig,
+    comments: {
+        provider: 'giscus',
+        repo: 'sanasuno/sanasuno.github.io',
+        repoId: 'R_kgDOWbndPQ',
+        category: 'Comment',
+        categoryId: 'DIC_kwDOWbndPc4DN_QO',
+        reactionsEnabled: true,
+    } as CommentsConfig,
 } as const;
