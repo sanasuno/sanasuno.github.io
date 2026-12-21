@@ -2,10 +2,16 @@
 title: はじめに
 description: 別カテゴリ（guide）のテスト記事です。
 order: 0
-tags: [ガイド]
+aliases: []
+tags:
+  - ガイド
 date: 2026-12-18
+draft: false
+showSubpanel: true
+isSubpage: false
 stableId: 29f01317-b6c7-46d6-bf90-e02493820dcd
 ---
+
 ## 別カテゴリの記事
 
 カテゴリ一覧とサイドバーに test 以外のカテゴリが
@@ -23,3 +29,5 @@ stableId: 29f01317-b6c7-46d6-bf90-e02493820dcd
 
 [[テスト用トップ記事]] へ戻れます。この記事にはトークファイルが
 無いため、「編集議論」は空状態ページ（作成案内）になります。
+
+（CMS下書き検証 2026-12-21）
