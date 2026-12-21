@@ -1,0 +1,95 @@
+---
+/**
+ * ./src/pages/[locale]/pages.astro
+ * ページ一覧ページ
+ */
+import { t, locales, type Locale } from '@lib/i18n';
+import { getLocalePathUrl } from '@lib/path';
+import { getPublishedWikiPages, getUniquePagesByLocale } from '@lib/pages';
+import { getTagMap } from '@lib/tags';
+import MainLayout from '@layouts/MainLayout.astro';
+import ListPageItem from '@layouts/ListPageItem.astro';
+import '@styles/pages.css';
+
+export const getStaticPaths = () =>
+    locales.map((locale) => ({ params: { locale }, props: { locale } }));
+
+const { locale } = Astro.props as { locale: Locale };
+
+const wikiPages = await getPublishedWikiPages();
+const sortedPages = getUniquePagesByLocale(wikiPages, locale)
+    .sort((a, b) => a.data.title.localeCompare(b.data.title, locale));
+const sortedTags = [...getTagMap(wikiPages, locale)]
+    .sort(([a], [b]) => a.localeCompare(b, locale));
+
+const alternateLinks = locales.map((loc) => ({
+    locale: loc,
+    href: getLocalePathUrl(loc, 'pages'),
+}));
+---
+<MainLayout
+    title={t('pages.title', locale)}
+    description={t('pages.description', locale)}
+    locale={locale}
+    type="list"
+    alternateLinks={alternateLinks}
+    showSubpanel={false}
+>
+    {sortedTags.length > 0 && (
+        <section class="tag-filter-section" id="tag-filter" aria-labelledby="tag-filter-title" hidden>
+            <div class="tag-filter-header" id="tag-filter-title">
+                <i class="fas fa-tags" aria-hidden="true"></i>
+                {t('pages.filterByTag', locale)}
+            </div>
+            <div class="tag-filter-controls">
+                <div class="filter-mode-toggle" role="group" aria-labelledby="tag-filter-title">
+                    <button type="button" data-mode="and" aria-pressed="true">AND</button>
+                    <button type="button" data-mode="or" aria-pressed="false">OR</button>
+                </div>
+                <button type="button" id="clear-filters" disabled>
+                    <i class="fas fa-xmark" aria-hidden="true"></i>
+                    {t('pages.clearFilters', locale)}
+                </button>
+            </div>
+            <div class="tag-filter-chips">
+                {sortedTags.map(([tag, pages]) => (
+                    <button type="button" class="tag-filter-chip" data-tag={tag} aria-pressed="false">
+                        #{tag}
+                        <span class="tag-count">({pages.length})</span>
+                    </button>
+                ))}
+            </div>
+        </section>
+    )}
+
+    <div class="listpage-header page-toolbar">
+        <div class="listpage-counter" id="page-counter" role="status" data-unit={t('count.pages', locale)}>
+            {sortedPages.length} {t('count.pages', locale)}
+        </div>
+        <div class="page-sort" id="page-sort" data-label-asc={t('pages.sort.asc', locale)} data-label-desc={t('pages.sort.desc', locale)} hidden>
+            <label for="page-sort-key">
+                {t('pages.sort', locale)}
+            </label>
+            <select id="page-sort-key">
+                <option value="title">{t('pages.sort.title', locale)}</option>
+                <option value="created">{t('pages.sort.created', locale)}</option>
+                <option value="updated">{t('pages.sort.updated', locale)}</option>
+            </select>
+            <button type="button" id="sort-order">
+                <i class="fas fa-arrow-up-wide-short" aria-hidden="true"></i>
+                <span></span>
+            </button>
+        </div>
+    </div>
+    <div class="listpage-content">
+        <ul class="listpage-item-list" id="page-list">
+            {sortedPages.map((page) => <ListPageItem page={page} locale={locale} />)}
+        </ul>
+    </div>
+    <script>
+        import { setupPageFilter } from '@scripts/pageFilter';
+        import { setupPageSort } from '@scripts/pageSort';
+        setupPageFilter();
+        setupPageSort();
+    </script>
+</MainLayout>

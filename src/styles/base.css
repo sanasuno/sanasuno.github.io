@@ -1,0 +1,90 @@
+/* ====================================
+    @styles/base.css
+    ベースCSSファイル
+    リセット、基本設定、ベーススタイル、フォーカスのCSSを記述します
+   ==================================== */
+   
+/* リセット */
+*,
+*::before,
+*::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* 基本設定 */
+html {
+    font-size: 100%;
+    scroll-padding-top: calc(var(--header-height) + 8px);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* ヘッダー検索の入力中は、ヘッダー自身がscroll-paddingの領域に入るため補正を無効にする */
+html:has(.header-search-input:focus) {
+    scroll-padding-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
+
+/* ベーススタイル */
+body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    line-height: 1.6;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* 検索一致部分のハイライト（ライト/ダークでトークンを切り替える） */
+mark {
+    background-color: var(--color-bg-mark);
+    color: var(--color-text-mark);
+}
+
+/* 視覚的には隠し、支援技術には読ませる */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* スキップリンク */
+.skip-link {
+    position: absolute;
+    left: 8px;
+    top: -100px;
+    z-index: calc(var(--z-header) + 1);
+    padding: 8px 12px;
+    background-color: var(--color-bg);
+    color: var(--color-accent-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.skip-link:focus {
+    top: 8px;
+}

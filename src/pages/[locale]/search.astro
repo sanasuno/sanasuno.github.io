@@ -1,0 +1,66 @@
+---
+/**
+ * ./src/pages/[locale]/search.astro
+ * 検索ページ
+ */
+import { t, locales, type Locale } from '@lib/i18n';
+import { getLocalePathUrl } from '@lib/path';
+import MainLayout from '@layouts/MainLayout.astro';
+import '@styles/search.css';
+
+export const getStaticPaths = () =>
+    locales.map((locale) => ({ params: { locale }, props: { locale } }));
+
+const { locale } = Astro.props as { locale: Locale };
+
+const alternateLinks = locales.map((loc) => ({
+    locale: loc,
+    href: getLocalePathUrl(loc, 'search'),
+}));
+---
+<MainLayout
+    title={t('search.title', locale)}
+    description={t('search.description', locale)}
+    type="list"
+    locale={locale}
+    alternateLinks={alternateLinks}
+    showSubpanel={false}
+    noindex={true}
+>
+    <div
+        class="search-container"
+        id="search-container"
+        data-locale={locale}
+        data-msg-loading={t('search.loading', locale)}
+        data-msg-error={t('search.error', locale)}
+        data-msg-no-results={t('search.noResults', locale)}
+        data-msg-results-count={t('search.resultsCount', locale)}
+        data-msg-results-count-one={t('search.resultsCountOne', locale)}
+        data-msg-results-count-paged={t('search.resultsCountPaged', locale)}
+        data-msg-prev-page={t('search.pagination.prev', locale)}
+        data-msg-next-page={t('search.pagination.next', locale)}
+        data-msg-page={t('search.pagination.page', locale)}
+    >
+        <form class="search-bar" role="search" aria-label={t('search.label', locale)} action={getLocalePathUrl(locale, 'search')} method="get">
+            <label class="visually-hidden" for="search-input">{t('search.label', locale)}</label>
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <input
+                type="search"
+                id="search-input"
+                name="q"
+                class="search-input"
+                placeholder={t('search.placeholder', locale)}
+                autocomplete="off"
+            />
+            <button type="button" class="search-clear" aria-label={t('search.clear', locale)}>
+                <i class="fas fa-times" aria-hidden="true"></i>
+            </button>
+        </form>
+        <p class="search-status" id="search-status" role="status" aria-live="polite" tabindex="-1" hidden></p>
+        <ul class="search-results" id="search-results"></ul>
+        <nav class="search-pagination" id="search-pagination" aria-label={t('search.pagination', locale)} hidden></nav>
+    </div>
+    <script>
+        import '@scripts/searchpage';
+    </script>
+</MainLayout>

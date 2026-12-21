@@ -1,0 +1,248 @@
+---
+/**
+ * @layouts/MainLayout.astro
+ * サイト全体のレイアウト定義ファイル
+ */
+import { defaultLocale } from '@i18n/i18n.config';
+import { t, type Locale } from '@lib/i18n';
+import { getBaseUrl, getLocaleBaseUrl, getWikiBaseUrl, getCurrentPath, removeTrailingSlash } from '@lib/path';
+
+import Header from '@layouts/Header.astro';
+import Sidebar from '@layouts/Sidebar.astro';
+import MainContent from '@layouts/MainContent.astro';
+import Footer from '@layouts/Footer.astro';
+import Toc from '@layouts/Toc.astro';
+import Minigraph from '@layouts/Minigraph.astro';
+
+import '@styles/fontawesome-subset.css';
+
+import '@styles/theme.css';
+import '@styles/base.css';
+import '@styles/layout.css';
+import '@styles/header.css';
+import '@styles/sidebar.css';
+import '@styles/main-content.css';
+import '@styles/toc.css';
+import '@styles/minigraph.css';
+import '@styles/footer.css';
+import '@styles/custom.css';
+
+interface Props {
+    title: string;
+    description?: string;
+    locale?: Locale;
+    alternateLinks?: { locale: Locale; href: string }[];
+    type: 'home' | 'wiki' | 'category' | 'tag' | 'list' | 'other';
+    isFallback?: boolean;
+    fallbackLocale?: Locale;
+    switchLinks?: { locale: Locale; href: string }[];
+    canonicalHref?: string;
+    tags?: string[];
+    date?: Date;
+    updated?: Date;
+    id?: string;
+    isSubpage?: boolean;
+    headings?: { depth: number; slug: string; text: string }[];
+    showSubpanel?: boolean;
+    noindex?: boolean;
+    /** frontmatter の不変ページID（コメント対応付け用） */
+    stableId?: string;
+}
+
+const {
+    title,
+    description,
+    locale = defaultLocale,
+    alternateLinks = [],
+    type,
+    isFallback = false,
+    fallbackLocale,
+    switchLinks,
+    canonicalHref,
+    tags = [],
+    date,
+    updated,
+    id,
+    isSubpage = false,
+    headings = [],
+    showSubpanel = true,
+    noindex = false,
+    stableId,
+} = Astro.props;
+
+// ベース URL
+const baseUrl = getBaseUrl();
+const localeBaseUrl = getLocaleBaseUrl(locale);
+const wikiBaseUrl = getWikiBaseUrl(locale);
+
+// 現在のパス
+const currentPath = getCurrentPath(Astro.url);
+
+// カノニカル URL
+const canonicalUrl = new URL(canonicalHref ?? currentPath, Astro.url).href;
+
+// OGP 用スラッグ
+const ogSlug = currentPath.startsWith(wikiBaseUrl)
+    ? removeTrailingSlash(`${currentPath.slice(localeBaseUrl.length)}`)
+    : 'index';
+const ogImageUrl = new URL(`${localeBaseUrl}og/${ogSlug}.png`, Astro.url).href;
+
+// デフォルトの代替リンク
+const defaultAlternateLink = alternateLinks.find(link => link.locale === defaultLocale);
+
+// サイトタイトルと説明
+const siteTitle = t('site.title', locale);
+const siteDescription = t('site.description', locale);
+
+// ページタイトルと説明
+const pageTitle = `${title} | ${siteTitle}`;
+const pageDescription = description ?? siteDescription;
+
+// OGP 用の言語（フォールバック時は表示している本文の言語）
+const ogLocale = isFallback && fallbackLocale ? fallbackLocale : locale;
+// OGP 画像の代替テキスト（非ウィキページはサイト共通画像）
+const ogImageAlt = type === 'wiki' ? title : siteTitle;
+// OGP の名前空間プレフィックス
+const ogPrefix = type === 'wiki'
+    ? 'og: https://ogp.me/ns# article: https://ogp.me/ns/article#'
+    : 'og: https://ogp.me/ns#';
+
+const hasToc = headings.some((h) => h.depth >= 2 && h.depth <= 4);
+const graphPageId = type === 'wiki' ? id : undefined;
+const hasSubpanel = showSubpanel && (hasToc || graphPageId !== undefined);
+---
+<!DOCTYPE html>
+<html lang={locale} data-lang={locale}>
+    <head prefix={ogPrefix}>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+        <meta name="color-scheme" content="light dark">
+        <title>{pageTitle}</title>
+        <meta name="description" content={pageDescription} />
+        <meta name="generator" content="snsn-wiki" />
+        <link rel="icon" href={new URL(`${baseUrl}favicon.ico`, Astro.url).href} sizes="48x48" />
+        <link rel="icon" href={new URL(`${baseUrl}favicon.svg`, Astro.url).href} type="image/svg+xml" />
+        <link rel="sitemap" href={new URL(`${baseUrl}sitemap-index.xml`, Astro.url).href} />
+        <link rel="canonical" href={canonicalUrl} />
+        {defaultAlternateLink && (
+            <link
+                rel="alternate"
+                href={new URL(defaultAlternateLink.href, Astro.url).href}
+                hreflang="x-default"
+            />
+        )}
+        {alternateLinks.map(link => (
+            <link
+                rel="alternate"
+                href={new URL(link.href, Astro.url).href}
+                hreflang={link.locale}
+            />
+        ))}
+        {noindex && <meta name="robots" content="noindex" />}
+
+        <!-- OGP -->
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={pageDescription} />
+        <meta property="og:url" content={canonicalUrl} />
+        <meta property="og:type" content={type === 'wiki' ? 'article' : 'website'} />
+        <meta property="og:site_name" content={siteTitle} />
+        <meta property="og:locale" content={t('og.locale', ogLocale)} />
+        {alternateLinks.filter((l) => l.locale !== ogLocale).map((l) => (
+            <meta property="og:locale:alternate" content={t('og.locale', l.locale)} />
+        ))}
+        {type === 'wiki' && date && (
+            <meta property="article:published_time" content={date.toISOString()} />
+        )}
+        {type === 'wiki' && updated && (
+            <meta property="article:modified_time" content={updated.toISOString()} />
+        )}
+        {type === 'wiki' && tags.map((tag) => (
+            <meta property="article:tag" content={tag} />
+        ))}
+        <meta property="og:image" content={ogImageUrl} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={ogImageAlt} />
+        <meta property="og:image:type" content="image/png" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={pageDescription} />
+        <meta name="twitter:image" content={ogImageUrl} />
+        <meta name="twitter:image:alt" content={ogImageAlt} />
+
+        <!-- Google Fonts -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Mono:wght@400;700&family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+        <!-- テーマ初期化スクリプト -->
+        <script is:inline>
+            (function() {
+                let savedTheme = null;
+                try { savedTheme = localStorage.getItem('theme'); } catch (e) {}
+                if (savedTheme === 'light' || savedTheme === 'dark') {
+                    document.documentElement.setAttribute('data-theme', savedTheme);
+                } else {
+                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+                }
+            })();
+        </script>
+    </head>
+    <body>
+        <Header
+            locale={locale}
+            links={switchLinks ?? alternateLinks}
+        />
+        <div class={`layout${hasSubpanel ? '' : ' no-subpanel'}`}>
+            <Sidebar
+                locale={locale}
+            />
+            <MainContent
+                title={title}
+                locale={locale}
+                type={type}
+                tags={tags}
+                date={date}
+                updated={updated}
+                id={id}
+                isSubpage={isSubpage}
+                isFallback={isFallback}
+                fallbackLocale={fallbackLocale}
+                stableId={stableId}
+            >
+                <slot />
+            </MainContent>
+            {hasSubpanel && (
+                <>
+                    <aside class="subpanel" id="subpanel">
+                        <Toc
+                            locale={locale}
+                            headings={headings}
+                        />
+                        {graphPageId !== undefined && (
+                            <Minigraph
+                                locale={locale}
+                                pageId={graphPageId}
+                            />
+                        )}
+                    </aside>
+                    <button type="button" class="subpanel-drawer-button" id="subpanel-drawer-button"
+                        aria-label={t('subpanel.open', locale)}
+                        data-label-open={t('subpanel.open', locale)}
+                        data-label-close={t('subpanel.close', locale)}
+                        aria-controls="subpanel"
+                        aria-expanded="false">
+                        <i class="fas fa-list-ul" aria-hidden="true"></i>
+                    </button>
+                </>
+            )}
+        </div>
+        <Footer
+            locale={locale}
+        />
+        <script>
+            import '@scripts/main';
+        </script>
+    </body>
+</html>

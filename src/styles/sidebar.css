@@ -1,0 +1,133 @@
+/* ====================================
+    @styles/sidebar.css
+    サイドバーCSSファイル
+    サイドバーのCSSを記述します
+   ==================================== */
+
+/* サイドバー */
+.sidebar {
+    grid-area: sidebar;
+    background-color: var(--color-bg);
+    scrollbar-width: thin;
+    position: sticky;
+    top: var(--header-height);
+    align-self: start;
+    height: calc(100dvh - var(--header-height));
+    overflow-y: auto;
+    border-right: 1px solid var(--color-border);
+    overscroll-behavior: contain;
+}
+
+@media (--sidebar-collapsed) {
+    .sidebar {
+        position: fixed;
+        top: var(--header-height);
+        left: 0;
+        width: var(--sidebar-width);
+        height: calc(100dvh - var(--header-height));
+        transform: translateX(-100%);
+        transition: transform 150ms ease, visibility 150ms ease;
+        visibility: hidden;
+        z-index: var(--z-drawer);
+    }
+    .sidebar.open {
+        transform: translateX(0);
+        visibility: visible;
+        box-shadow: 2px 0 8px rgb(0 0 0 / 0.15);
+    }
+}
+
+.sidebar :is(a, button):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+}
+
+.sidebar nav {
+    padding: 12px 8px;
+}
+
+.sidebar-section + .sidebar-section {
+    margin-top: 8px;
+}
+
+.sidebar-section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    background: none;
+    border: none;
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--color-text);
+    text-align: left;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.sidebar-section-title:hover {
+    background-color: var(--color-bg-hover);
+}
+
+.sidebar-chevron {
+    margin-left: auto;
+    font-size: 0.7rem;
+    transition: var(--transition);
+}
+
+.sidebar-section-title[aria-expanded="false"] .sidebar-chevron {
+    transform: rotate(-90deg);
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-left: 8px;
+}
+
+.sidebar-nav.collapsed {
+    display: none;
+}
+
+.sidebar-nav a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    color: var(--color-text);
+    text-decoration: none;
+    transition: var(--transition);
+    overflow-wrap: anywhere;
+}
+
+.sidebar-nav a:hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text);
+}
+
+.sidebar-nav a[aria-current="page"] {
+    background-color: var(--color-bg-accent);
+    color: var(--color-accent-text);
+    font-weight: 700;
+}
+
+.sidebar-nav a > i {
+    flex-shrink: 0;
+}
+.sidebar-link-label {
+    flex: 1;
+    min-width: 0;
+}
+
+.sidebar-link-date {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,217 @@
+---
+/**
+ * @layouts/MainContent.astro
+ * メインコンテンツレイアウト
+ */
+import { t, type Locale } from '@lib/i18n';
+import { ensureTrailingSlash, removeTrailingSlash, getLocaleBaseUrl, getWikiUrl, getTalkUrl, getLocale, getNormalizedSlug, getParentSlug, getCategoryUrl, getTagUrl, getCurrentPath } from '@lib/path';
+import { findPageBySlug, getPublishedWikiPages, getCategoryId, getSubpages } from '@lib/pages';
+import { getCategory, getCategoryArray, getTranslatedCategory, translateCategory } from '@lib/category';
+import { formatDate } from '@lib/date';
+import Comments from '@components/comments/Comments.astro';
+import { getTalkSummary } from '@lib/talk-collection';
+
+interface Props {
+    title: string;
+    locale: Locale;
+    type: 'home' | 'wiki' | 'category' | 'tag' | 'list' | 'other';
+    tags?: string[];
+    date?: Date;
+    updated?: Date;
+    id?: string;
+    isSubpage?: boolean;
+    isFallback?: boolean;
+    fallbackLocale?: Locale;
+    /** frontmatter の不変ページID（コメント対応付け用） */
+    stableId?: string;
+}
+
+const {
+    title,
+    locale,
+    type,
+    tags = [],
+    date,
+    updated,
+    id,
+    isSubpage = false,
+    isFallback = false,
+    fallbackLocale,
+    stableId,
+} = Astro.props;
+
+type Crumb = {
+    kind: 'home' | 'category' | 'page';
+    label: string;
+    href: string;
+}
+
+const wikiPages = await getPublishedWikiPages();
+const self = type === 'wiki' ? wikiPages.find((p) => p.id === id) : undefined;
+const categoryId = self ? getCategoryId(self, wikiPages) : undefined;
+
+const currentPath = getCurrentPath(Astro.url);
+
+const categoryString = categoryId ? getCategory(categoryId) : '';
+const parentPage = (type === 'wiki' && isSubpage && id)
+    ? await findPageBySlug(getParentSlug(id), locale)
+    : undefined;
+const parts = removeTrailingSlash(currentPath).split('/');
+const parentHref = type === 'wiki'
+    ? (parentPage ? getWikiUrl(parentPage.id, locale) : '')
+    : ensureTrailingSlash(parts.slice(0, -1).join('/'));
+const parentLabel = type === 'wiki'
+    ? parentPage?.data.title
+    : type === 'category'
+        ? translateCategory(id?.split('/').slice(0, -1).join('/') ?? '', locale) || t('categorypage.title', locale)
+        : type === 'tag'
+            ? t('tagpage.title', locale)
+            : '';
+
+const subpages = self ? getSubpages(self.id, wikiPages, locale) : [];
+
+// トークページ（編集議論）へのリンク。stableId の無い記事には出さない
+const talkSummary = (type === 'wiki' && stableId)
+    ? await getTalkSummary(stableId, locale)
+    : undefined;
+const talkHref = (type === 'wiki' && stableId && id)
+    ? getTalkUrl(locale, getNormalizedSlug(id))
+    : undefined;
+const talkLabel = !talkSummary || talkSummary.topics === 0
+    ? t('talk.link.none', locale)
+    : talkSummary.unresolved > 0
+        ? t('talk.link.unresolved', locale).replace('{count}', String(talkSummary.unresolved))
+        : t('talk.link', locale);
+
+const categoryCrumbs: Crumb[] = categoryId
+    ? getCategoryArray(categoryId).map((path) => ({
+        kind: 'category',
+        label: translateCategory(path, locale),
+        href: getCategoryUrl(locale, path),
+    }))
+    : [];
+
+const crumbs: Crumb[] = [
+    {
+        kind: 'home',
+        label: t('homepage.title', locale),
+        href: getLocaleBaseUrl(locale)
+    },
+    ...categoryCrumbs,
+    ...(isSubpage ? [{ kind: 'page', label: parentPage?.data.title ?? '', href: parentHref } as Crumb] : []),
+    { kind: 'page', label: title, href: '' },
+];
+const crumbIcons = {
+    home: 'fas fa-house',
+    category: 'fas fa-folder',
+    page: 'far fa-file',
+}
+---
+<main class="main-content" id="main-content" tabindex="-1">
+    {isFallback && (
+        <div class="fallback-notice" role="note">
+            <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+            <span>{t('fallback.notice', locale)}</span>
+        </div>
+    )}
+    <header class="page-header">
+        {type === 'wiki' && (
+            <nav class="breadcrumb" aria-label={t('breadcrumb.label', locale)}>
+                <ol class="breadcrumbs">
+                    {crumbs.map((crumb, index) => {
+                        const isLast = index === crumbs.length -1;
+                        return (
+                            <>
+                                <li class:list={{ 'breadcrumb__current': isLast}} aria-current={isLast ? 'page' : undefined}>
+                                    <i class={crumbIcons[crumb.kind]} aria-hidden="true"></i>
+                                    {crumb.href && !isLast
+                                        ? <a href={crumb.href}>{crumb.label}</a>
+                                        : <span>{crumb.label}</span>
+                                    }
+                                </li>
+                                {!isLast && (
+                                    <li class="breadcrumb__separator" aria-hidden="true">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </li>
+                                )}
+                            </>
+                        );
+                    })}
+                </ol>
+            </nav>
+        )}
+        <h1 class="page-title" lang={isFallback ? fallbackLocale : locale}>
+            {title}
+        </h1>
+        {isSubpage && parentHref && (
+            <div class="subpage-back">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                <a href={parentHref}>
+                    {parentLabel}
+                </a>
+            </div>
+        )}
+        {subpages.length > 0 && (
+            <div class="subpages">
+                <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                <ul>
+                    {subpages.map((page) => (
+                        <li>
+                            <a href={getWikiUrl(page.id, locale)} lang={getLocale(page.id)}>{page.data.title}</a>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        )}
+        {((type === 'wiki' && id) || date || updated || talkHref) && (
+            <div class="page-meta">
+                {(type === 'wiki' && id) && (
+                    <div class="page-meta-category">
+                        <a href={getCategoryUrl(locale, categoryString)}>
+                            {categoryString === ''
+                                ? t('meta.nocategory', locale)
+                                : getTranslatedCategory(categoryId!, locale)
+                            }
+                        </a>
+                    </div>
+                )}
+                {talkHref && (
+                    <div class="page-meta-talk">
+                        <a href={talkHref}>{talkLabel}</a>
+                    </div>
+                )}
+                {( date || updated) && (
+                    <div class="page-meta-dates">
+                        {date && (
+                            <span class="page-date">
+                                <i class="far fa-calendar-plus" aria-hidden="true"></i>
+                                {t('meta.created', locale)}: {formatDate(date, locale)}
+                            </span>
+                        )}
+                        {updated && (
+                            <span class="page-date">
+                                <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
+                                {t('meta.updated', locale)}: {formatDate(updated, locale)}
+                            </span>
+                        )}
+                    </div>
+                )}
+            </div>
+        )}
+    </header>
+    <article class={type === 'home' || type === 'category' || type === 'tag' || type === 'list' ? 'listpage-body' : 'article-content'} lang={isFallback ? fallbackLocale : locale}>
+        <slot />
+        {tags.length > 0 && (
+            <div class="page-tags">
+                {tags.map(tag => (
+                    <a href={getTagUrl(locale, tag)} class="page-tag">
+                        #{tag}
+                    </a>
+                ))}
+            </div>
+        )}
+    </article>
+    {type === 'wiki' && (
+        <Comments stableId={stableId} locale={locale} title={title} pageLabel={id} />
+    )}
+</main>

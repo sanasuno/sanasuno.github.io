@@ -1,0 +1,9 @@
+---
+/**
+ * ./src/pages/index.astro
+ * デフォルトロケールのホームページへのリダイレクト
+ */
+import { defaultLocale } from '@i18n/i18n.config';
+import RedirectPage from '@layouts/RedirectPage.astro';
+---
+<RedirectPage locale={defaultLocale} usePreference />

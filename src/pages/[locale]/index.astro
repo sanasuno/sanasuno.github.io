@@ -1,0 +1,47 @@
+---
+/**
+ * ./src/pages/[locale]/index.astro
+ * トップページ
+ */
+import { t, locales, type Locale } from '@lib/i18n';
+import { getLocalePathUrl } from '@lib/path';
+import MainLayout from '@layouts/MainLayout.astro';
+import { getPublishedWikiPages, getUniquePagesByLocale } from '@lib/pages';
+import { getRecentPages } from '@lib/recent';
+import ListPageItem from '@layouts/ListPageItem.astro';
+
+export const getStaticPaths = () => {
+    return locales.map((locale) => ({
+        params: { locale },
+    }));
+};
+
+const locale = Astro.params.locale as Locale;
+
+const alternateLinks = locales.map((loc) => ({
+    locale: loc,
+    href: getLocalePathUrl(loc, ''),
+}));
+
+const wikiPages = await getPublishedWikiPages();
+const uniqueWikiPages = getUniquePagesByLocale(wikiPages, locale);
+const recentWikiPages = getRecentPages(uniqueWikiPages, 10, locale).map(({ page }) => page);
+---
+<MainLayout
+    title={t('homepage.title', locale)}
+    description={t('homepage.description', locale)}
+    locale={locale}
+    type="home"
+    alternateLinks={alternateLinks}
+>
+    { recentWikiPages.length > 0 && (
+        <div class="home-page-recent">
+            <h2>{t('homepage.recent', locale)}</h2>
+            <ul class="listpage-item-list">
+                {recentWikiPages.map((page) => (
+                    <ListPageItem page={page} locale={locale} />
+                ))}
+            </ul>
+        </div>
+    )}
+</MainLayout>

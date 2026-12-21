@@ -1,0 +1,110 @@
+---
+/**
+ * @layouts/Header.astro
+ * ヘッダーコンポーネント
+ */
+import { t, locales, type Locale } from '@lib/i18n';
+import { headerNavItems } from '@layouts/header.nav';
+import { getCurrentPath, getLocalePathUrl, isPathActive } from '@lib/path';
+
+interface Props {
+    locale: Locale;
+    links?: {locale: Locale, href: string }[];
+}
+const { locale, links = [] }: Props = Astro.props;
+const localeBaseUrl = getLocalePathUrl(locale, '/');
+const showLanguageSwitcher: boolean = locales.length > 1;
+
+const currentPath = getCurrentPath(Astro.url);
+const navItems = headerNavItems.map((item) => ({
+    ...item,
+    href: getLocalePathUrl(locale, item.path),
+    active: isPathActive(item.path, currentPath, item.exact),
+}));
+---
+<a href="#main-content" class="skip-link">
+    {t('header.skip', locale)}
+</a>
+<header class="site-header">
+    <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-label={t('header.sidebar.toggle', locale)} aria-expanded="false" aria-controls="sidebar">
+        <i class="fas fa-bars" aria-hidden="true"></i>
+    </button>
+
+    <a href={localeBaseUrl} class="header-site-title">
+        {t('site.title', locale)}
+    </a>
+
+    <form
+        class="header-search"
+        id="header-search"
+        role="search"
+        aria-label={t('search.label', locale)}
+        action={getLocalePathUrl(locale, 'search')}
+        method="get"
+        data-locale={locale}
+        data-no-results={t('search.noResults', locale)}
+        data-view-all={t('search.viewAll', locale)}
+    >
+        <label class="visually-hidden" for="header-search-input">{t('search.label', locale)}</label>
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input
+            type="search"
+            id="header-search-input"
+            name="q"
+            class="header-search-input"
+            placeholder={t('search.placeholder', locale)}
+            autocomplete="off"
+            role="combobox"
+            aria-expanded="false"
+            aria-controls="header-search-dropdown"
+            aria-autocomplete="list"
+        />
+        <ul
+            class="header-search-dropdown"
+            id="header-search-dropdown"
+            role="listbox"
+            aria-label={t('search.label', locale)}
+            hidden
+        ></ul>
+    </form>
+    
+    <nav class="header-nav" aria-label={t('header.nav.title', locale)}>
+        {navItems.map((item) => (
+            <a href={item.href} class:list={['header-nav-link', { active: item.active, 'has-icon': !!item.icon }]} aria-current={item.active ? "page" : undefined}>
+                {item.icon && <i class={item.icon} aria-hidden="true"></i>}
+                <span class="header-nav-label">
+                    {t(item.i18nKey, locale)}
+                </span>
+            </a>
+        ))}
+    </nav>
+    
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-label={t('header.theme.toggle', locale)}>
+        <i class="fas fa-moon theme-icon-light" aria-hidden="true"></i>
+        <i class="fas fa-sun theme-icon-dark" aria-hidden="true"></i>
+    </button>
+
+    { showLanguageSwitcher && (
+        <details class="language-switcher">
+            <summary title={t('header.language.select', locale)}>
+                <i class="fas fa-language" aria-hidden="true"></i>
+                <span lang={locale}>
+                    {t('lang.name', locale)}
+                </span>
+                <i class="fas fa-chevron-down language-switcher-arrow" aria-hidden="true"></i>
+            </summary>
+            <ul class="language-switcher-menu">
+                {locales.map((loc) => {
+                    const href = links.find((l) => l.locale === loc)?.href;
+                    return href && (
+                        <li>
+                            <a href={href} hreflang={loc} lang={loc} aria-current={loc === locale ? 'true' : undefined} aria-label={t(`lang.name`, loc)}>
+                                {t('lang.name', loc)}
+                            </a>
+                        </li>
+                    )
+                })}
+            </ul>
+        </details>
+    )}
+</header>

@@ -1,0 +1,73 @@
+name: CI
+on:
+    push:
+        branches: [main]
+    pull_request:
+permissions:
+    contents: read
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+jobs:
+    verify:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-node@v5
+              with:
+                node-version: '22'
+                cache: npm
+            - run: npm ci
+            - run: npm run check
+            - run: npm run check:content
+            - run: npm test
+            - run: npm run build
+            - run: node scripts/check-hosting-templates.mjs
+    # stableId 不変性検査: 存続ページの stableId 変更・削除を PR で落とす。
+    # マージベースを取るため全履歴を取得する。
+    stable-id:
+        if: github.event_name == 'pull_request'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+              with:
+                fetch-depth: 0
+            - uses: actions/setup-node@v5
+              with:
+                node-version: '22'
+            - name: stableId の不変性検査
+              run: node scripts/check-stable-id-immutability.mjs "$(git merge-base HEAD "origin/${{ github.base_ref }}")"
+    # ホスティング非依存性の検証: ルート配信とサブパス配信の両方でビルドできること
+    hosting-matrix:
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: root
+                      site_url: https://wiki.example.org
+                      base_path: /
+                      url_prefix: https://wiki.example.org
+                    - name: subpath
+                      site_url: https://owner.example.org
+                      base_path: /snsn-wiki
+                      url_prefix: https://owner.example.org/snsn-wiki
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-node@v5
+              with:
+                node-version: '22'
+                cache: npm
+            - run: npm ci
+            - run: npm run build
+              env:
+                SITE_URL: ${{ matrix.site_url }}
+                BASE_PATH: ${{ matrix.base_path }}
+            - name: 生成物の検証 (canonical / sitemap / robots にプレースホルダが残らないこと)
+              run: |
+                test -f dist/404.html
+                test -f dist/_headers
+                ! grep -q 'example\.com' dist/sitemap-index.xml dist/sitemap-0.xml dist/robots.txt dist/ja/index.html
+                grep -Fq '${{ matrix.url_prefix }}/sitemap-0.xml' dist/sitemap-index.xml
+                grep -Fq 'Sitemap: ${{ matrix.url_prefix }}/sitemap-index.xml' dist/robots.txt
+                grep -Fq 'rel="canonical" href="${{ matrix.url_prefix }}/ja/"' dist/ja/index.html
